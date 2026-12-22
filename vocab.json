@@ -1,4 +1,337 @@
 {
   "basic": [],
-  "special": []
+  "special": [
+    {
+      "en": "regard",
+      "ipa": "",
+      "original": [
+        "~으로 여기다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "pioneer",
+      "ipa": "",
+      "original": [
+        "선구자"
+      ],
+      "extra": []
+    },
+    {
+      "en": "talented",
+      "ipa": "",
+      "original": [
+        "재능이 있는"
+      ],
+      "extra": []
+    },
+    {
+      "en": "influential",
+      "ipa": "",
+      "original": [
+        "영향력 있는"
+      ],
+      "extra": []
+    },
+    {
+      "en": "modern",
+      "ipa": "",
+      "original": [
+        "현대적인"
+      ],
+      "extra": []
+    },
+    {
+      "en": "essential",
+      "ipa": "",
+      "original": [
+        "필수적인",
+        "가장 중요한"
+      ],
+      "extra": []
+    },
+    {
+      "en": "be born",
+      "ipa": "",
+      "original": [
+        "태어나다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "practice",
+      "ipa": "",
+      "original": [
+        "연습하다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "undergo",
+      "ipa": "",
+      "original": [
+        "경험하다",
+        "겪다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "experience",
+      "ipa": "",
+      "original": [
+        "경험",
+        "경력",
+        "겪다",
+        "경험하다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "graduate",
+      "ipa": "",
+      "original": [
+        "졸업하다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "scholarship",
+      "ipa": "",
+      "original": [
+        "장학 제도",
+        "장학금"
+      ],
+      "extra": []
+    },
+    {
+      "en": "attend",
+      "ipa": "",
+      "original": [
+        "다니다",
+        "참석하다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "earn",
+      "ipa": "",
+      "original": [
+        "얻다",
+        "벌다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "receive",
+      "ipa": "",
+      "original": [
+        "받다",
+        "받아들이다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "pursue",
+      "ipa": "",
+      "original": [
+        "종사하다",
+        "추구하다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "impress",
+      "ipa": "",
+      "original": [
+        "깊은 인상을 주다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "outstanding",
+      "ipa": "",
+      "original": [
+        "뛰어난",
+        "우수한"
+      ],
+      "extra": []
+    },
+    {
+      "en": "achievement",
+      "ipa": "",
+      "original": [
+        "업적",
+        "성취한 것"
+      ],
+      "extra": []
+    },
+    {
+      "en": "prosper",
+      "ipa": "",
+      "original": [
+        "번영하다",
+        "번창하다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "prefer",
+      "ipa": "",
+      "original": [
+        "좋아하다",
+        "선호하다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "produce",
+      "ipa": "",
+      "original": [
+        "생산하다",
+        "만들다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "establish",
+      "ipa": "",
+      "original": [
+        "확고히 하다",
+        "설립하다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "found",
+      "ipa": "",
+      "original": [
+        "설립하다",
+        "만들다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "efficient",
+      "ipa": "",
+      "original": [
+        "효율적인",
+        "유능한"
+      ],
+      "extra": []
+    },
+    {
+      "en": "develop",
+      "ipa": "",
+      "original": [
+        "개발하다",
+        "성장시키다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "improve",
+      "ipa": "",
+      "original": [
+        "개선하다",
+        "향상시키다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "realize",
+      "ipa": "",
+      "original": [
+        "깨닫다",
+        "달성하다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "notice",
+      "ipa": "",
+      "original": [
+        "알아채다",
+        "주목하다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "implement",
+      "ipa": "",
+      "original": [
+        "시행하다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "consider",
+      "ipa": "",
+      "original": [
+        "(~을 ~으로) 여기다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "devote",
+      "ipa": "",
+      "original": [
+        "(시간·노력을) 쏟다",
+        "바치다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "dedicate",
+      "ipa": "",
+      "original": [
+        "헌정하다",
+        "바치다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "charity",
+      "ipa": "",
+      "original": [
+        "자선 사업"
+      ],
+      "extra": []
+    },
+    {
+      "en": "suffer",
+      "ipa": "",
+      "original": [
+        "고통받다",
+        "시달리다",
+        "앓다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "resign",
+      "ipa": "",
+      "original": [
+        "사임하다",
+        "그만두다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "acknowledge",
+      "ipa": "",
+      "original": [
+        "인정하다"
+      ],
+      "extra": []
+    },
+    {
+      "en": "reputation",
+      "ipa": "",
+      "original": [
+        "평판",
+        "명성"
+      ],
+      "extra": []
+    }
+  ]
 }
