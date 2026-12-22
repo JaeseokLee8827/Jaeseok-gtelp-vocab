@@ -60,12 +60,21 @@ async function runOCR(){
   for(const line of lines){
    const chunks=line.match(/[A-Za-z][A-Za-z'-]*(?:\\s+[A-Za-z][A-Za-z'-]*){0,2}|[가-힣][가-힣()·,，~\\s.-]*/g)||[];
    let en='';
-   for(const c of chunks){if(/[A-Za-z]/.test(c)){if(en){} en=c.trim()}else if(en&&/[가-힣]/.test(c)){ocrDraft.push({en,ko:c.trim().replace(/^[,，\\s]+|[,，\\s]+$/g,'')});en=''}}
+   for(const c of chunks){
+    if(/[A-Za-z]/.test(c)){
+     const cleaned=c.trim().replace(/\\b(?:v|n|adj|adv|phr|prep|conj|pron|aux|vi|vt|pl|sing|abbr|modal|det|art)\\.?\\b/gi,' ').replace(/\\s+/g,' ').trim();
+     if(cleaned && /^[A-Za-z][A-Za-z' -]*$/.test(cleaned)) en=cleaned;
+    }else if(en&&/[가-힣]/.test(c)){
+     const ko=c.trim().replace(/^[,，\\s]+|[,，\\s]+$/g,'').replace(/^(?:v|n|adj|adv|phr)\\.?\\s*/i,'').trim();
+     if(ko && en.split(/\\s+/).every(t=>t.length>1)) ocrDraft.push({en,ko});
+     en='';
+    }
+   }
   }
   // Fallback: expose recognized lines for correction if automatic pairing could not confidently form rows.
   if(!ocrDraft.length) ocrDraft=lines.map(x=>({en:'',ko:x}));
   renderOCRRows();
-  status.textContent='인식이 끝났습니다. 손글씨 특성상 오인식이 있을 수 있으니 모든 단어와 뜻을 확인해 주세요.';
+  status.textContent='인식이 끝났습니다. v., n., adj. 등 품사 표시는 제외했습니다. 손글씨 오인식은 확인해 주세요.';
  }catch(e){console.error(e);status.textContent='자동 인식에 실패했습니다. 인터넷 연결을 확인하거나 직접 입력을 이용해 주세요.'}
 }
 function renderOCRRows(){
