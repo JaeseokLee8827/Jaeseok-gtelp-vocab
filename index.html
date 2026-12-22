@@ -55,30 +55,28 @@ async function runOCR(){
   if(!window.Tesseract){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=resolve;s.onerror=reject;document.head.appendChild(s)})}
   const worker=await Tesseract.createWorker('eng+kor',1,{logger:m=>{if(m.status==='recognizing text')status.textContent='글자 인식 중… '+Math.round((m.progress||0)*100)+'%'}});
   const result=await worker.recognize(f);await worker.terminate();
-  const lines=(result.data.text||'').split(/\\n/).map(x=>x.trim()).filter(Boolean);
+  const lines=(result.data.lines||[]).map(x=>(x.text||'').trim()).filter(Boolean);
   ocrDraft=[];
+  const pos=/^(?:v|n|adj|adv|phr|prep|conj|pron|aux|vi|vt|pl|sing|abbr|modal|det|art)\\.?$/i;
   for(const line of lines){
-   const chunks=line.match(/[A-Za-z][A-Za-z'-]*(?:\\s+[A-Za-z][A-Za-z'-]*){0,2}|[가-힣][가-힣()·,，~\\s.-]*/g)||[];
-   let en='';
-   for(const c of chunks){
-    if(/[A-Za-z]/.test(c)){
-     const token=c.trim().replace(/[.\\s]+$/,'').toLowerCase();
-     const posOnly=/^(?:v|n|adj|adv|phr|prep|conj|pron|aux|vi|vt|pl|sing|abbr|modal|det|art)$/i.test(token);
-     if(!posOnly){
-      const cleaned=c.trim().replace(/\\b(?:v|n|adj|adv|phr|prep|conj|pron|aux|vi|vt|pl|sing|abbr|modal|det|art)\\.?\\b/gi,' ').replace(/\\s+/g,' ').trim();
-      if(cleaned && /^[A-Za-z][A-Za-z' -]*$/.test(cleaned)) en=cleaned;
-     }
-    }else if(en&&/[가-힣]/.test(c)){
-     const ko=c.trim().replace(/^[,，\\s]+|[,，\\s]+$/g,'').replace(/^(?:v|n|adj|adv|phr)\\.?\\s*/i,'').trim();
-     if(ko && en.split(/\\s+/).every(t=>t.length>1)) ocrDraft.push({en,ko});
-     en='';
-    }
-   }
+   // 한 줄에서 첫 한글 앞까지만 영어 영역으로 보고, 품사 표시는 제거한다.
+   const split=line.search(/[가-힣]/);
+   if(split<0) continue;
+   const left=line.slice(0,split).trim();
+   const ko=line.slice(split).replace(/^[\\s.,:;·~()-]+/,'').trim();
+   if(!ko) continue;
+   const tokens=left.match(/[A-Za-z][A-Za-z'-]*/g)||[];
+   while(tokens.length && pos.test(tokens[tokens.length-1])) tokens.pop();
+   // 품사 약어가 단어 뒤에 붙은 경우에도 단어 부분만 보존한다.
+   const en=tokens.join(' ').trim();
+   if(!en || !/[A-Za-z]/.test(en)) continue;
+   if(pos.test(en)) continue;
+   ocrDraft.push({en,ko});
   }
   // Fallback: expose recognized lines for correction if automatic pairing could not confidently form rows.
   if(!ocrDraft.length) ocrDraft=lines.map(x=>({en:'',ko:x}));
   renderOCRRows();
-  status.textContent='인식이 끝났습니다. v., n., adj. 등 품사 표시는 건너뛰고 앞의 영어 단어를 유지하도록 수정했습니다. 결과를 확인해 주세요.';
+  status.textContent='줄 단위로 영어 단어와 한국어 뜻을 연결했습니다. 품사 표시는 제외했습니다. 인식 결과를 꼭 확인해 주세요.';
  }catch(e){console.error(e);status.textContent='자동 인식에 실패했습니다. 인터넷 연결을 확인하거나 직접 입력을 이용해 주세요.'}
 }
 function renderOCRRows(){
