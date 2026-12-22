@@ -50,42 +50,45 @@ function previewPhoto(e){let f=e.target.files[0];if(!f)return;let r=new FileRead
 let ocrDraft=[];
 async function runOCR(){
  const f=$('#photo').files[0]; if(!f){alert('먼저 앨범에서 사진을 선택해 주세요.');return}
- const status=$('#ocrStatus');status.textContent='손글씨를 인식하고 있습니다. 사진과 인터넷 연결 상태에 따라 시간이 걸릴 수 있습니다.';
+ const status=$('#ocrStatus');status.textContent='책의 좌우 영역을 나누어 인식하고 있습니다…';
+ let worker;
  try{
-  if(!window.Tesseract){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=resolve;s.onerror=reject;document.head.appendChild(s)})}
-  const worker=await Tesseract.createWorker('eng+kor',1,{logger:m=>{if(m.status==='recognizing text')status.textContent='글자 인식 중… '+Math.round((m.progress||0)*100)+'%'}});
-  const result=await worker.recognize(f);await worker.terminate();
-  // Tesseract의 단어별 좌표를 이용해 같은 인쇄 행에 있는 영어와 한국어를 연결한다.
-  const words=(result.data.words||[]).filter(w=>w.text&&w.bbox&&Number(w.confidence||0)>=18)
-   .map(w=>({text:w.text.trim(),x:(w.bbox.x0+w.bbox.x1)/2,y:(w.bbox.y0+w.bbox.y1)/2,h:w.bbox.y1-w.bbox.y0,conf:Number(w.confidence||0)}))
-   .filter(w=>w.text);
-  const heights=words.map(w=>w.h).filter(h=>h>0).sort((a,b)=>a-b);
-  const tolerance=Math.max(9,(heights[Math.floor(heights.length/2)]||18)*0.72);
-  const rows=[];
-  for(const w of words.sort((a,b)=>a.y-b.y||a.x-b.x)){
-   let row=rows.find(r=>Math.abs(r.y-w.y)<=tolerance);
-   if(!row){row={y:w.y,items:[]};rows.push(row)}
-   row.items.push(w);row.y=row.items.reduce((n,v)=>n+v.y,0)/row.items.length;
+  if(!window.Tesseract){await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=resolve;sc.onerror=reject;document.head.appendChild(sc)})}
+  worker=await Tesseract.createWorker('eng+kor',1,{logger:m=>{if(m.status==='recognizing text')status.textContent='영역별 글자 인식 중… '+Math.round((m.progress||0)*100)+'%'}});
+  const bitmap=await createImageBitmap(f);
+  const W=bitmap.width,H=bitmap.height;
+  const results=[];
+  // 책의 두 단을 분리해 반대쪽 단의 글자가 섞이지 않도록 한다.
+  for(const [name,x0,x1] of [['왼쪽',0.055,0.515],['오른쪽',0.515,0.965]]){
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.round(W*(x1-x0)*2.2);canvas.height=Math.round(H*2.2);
+   const ctx=canvas.getContext('2d');
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+   ctx.drawImage(bitmap,Math.round(W*x0),0,Math.round(W*(x1-x0)),H,0,0,canvas.width,canvas.height);
+   const out=await worker.recognize(canvas);
+   const lines=(out.data.lines||[]).map(l=>(l.text||'').replace(/\\s+/g,' ').trim()).filter(Boolean);
+   results.push(...lines);
   }
-  const pos=/^(?:v|n|adj|adv|phr|prep|conj|pron|aux|vi|vt|pl|sing|abbr|modal|det|art)\\.?$/i;
+  bitmap.close();await worker.terminate();worker=null;
+  const pos='(?:v|n|adj|adv|phr|prep|conj|pron|aux|vi|vt)';
   ocrDraft=[];
-  for(const row of rows){
-   const items=row.items.sort((a,b)=>a.x-b.x);
-   const firstKo=items.findIndex(w=>/[가-힣]/.test(w.text));
-   if(firstKo<1) continue;
-   const enParts=items.slice(0,firstKo).map(w=>w.text.replace(/^[^A-Za-z]+|[^A-Za-z'-]+$/g,'')).filter(t=>t&&!pos.test(t));
-   const ko=items.slice(firstKo).map(w=>w.text).join(' ').replace(/^[\\s.,:;·~()-]+/,'').trim();
-   const en=enParts.join(' ').replace(/\\s+/g,' ').trim();
-   if(!en||!ko||!/[A-Za-z]{2}/.test(en)) continue;
+  for(const line of results){
+   // 영어 표현 + 품사 약어 + 한국어 뜻 형태만 채택한다.
+   const re=new RegExp('^([A-Za-z][A-Za-z’\\'-]*(?:\\s+[A-Za-z][A-Za-z’\\'-]*){0,3})\\s+'+pos+'\\.?\\s*(.*)$','i');
+   const m=line.match(re);
+   if(!m) continue;
+   const en=m[1].replace(/\\s+/g,' ').trim();
+   let ko=m[2].replace(/[0-9]/g,' ').replace(/[A-Za-z]/g,' ').replace(/[^가-힣()·,，~\\s.-]/g,' ').replace(/\\s+/g,' ').trim();
+   ko=ko.replace(/^[~.,，·()\\s-]+|[~.,，·()\\s-]+$/g,'');
+   if(en.length<2||!/[가-힣]/.test(ko)||ko.length<1) continue;
+   if(ocrDraft.some(v=>v.en.toLowerCase()===en.toLowerCase()&&v.ko===ko)) continue;
    ocrDraft.push({en,ko});
   }
-  // 좌표 인식 결과가 없으면 잘못된 임의 짝짓기를 하지 않고 사용자에게 재촬영을 안내한다.
-  if(!ocrDraft.length) status.textContent='단어와 뜻의 위치를 구분하지 못했습니다. 사진을 평평하게 펴고 밝은 곳에서 다시 촬영해 주세요.';
-  // Fallback: expose recognized lines for correction if automatic pairing could not confidently form rows.
-  if(!ocrDraft.length) ocrDraft=lines.map(x=>({en:'',ko:x}));
   renderOCRRows();
-  if(ocrDraft.length) status.textContent='단어의 위치 좌표를 기준으로 영어와 뜻을 연결했습니다. 인식이 불확실한 항목은 직접 수정해 주세요.';
- }catch(e){console.error(e);status.textContent='자동 인식에 실패했습니다. 인터넷 연결을 확인하거나 직접 입력을 이용해 주세요.'}
+  status.textContent=ocrDraft.length
+   ? '좌우 단을 분리해 인식했습니다. 품사와 숫자 등 잡음은 제외했으며, 결과를 확인해 주세요.'
+   : '단어와 뜻을 안정적으로 구분하지 못했습니다. 임의로 등록하지 않았습니다. 사진을 더 밝고 정면에서 촬영해 주세요.';
+ }catch(e){console.error(e);if(worker)await worker.terminate();status.textContent='자동 인식에 실패했습니다. 인터넷 연결을 확인하거나 직접 입력을 이용해 주세요.'}
 }
 function renderOCRRows(){
  const box=$('#ocrRows');box.innerHTML=ocrDraft.map((w,i)=>`<div class="item"><div class="word-edit"><div><label class="hint">영어 단어</label><input class="field" id="ocrEn${i}" value="${esc(w.en)}"></div><div><label class="hint">한국어 뜻</label><input class="field" id="ocrKo${i}" value="${esc(w.ko)}"></div></div><button class="btn light" type="button" onclick="ocrDraft.splice(${i},1);renderOCRRows()">이 항목 제외</button></div>`).join('');
