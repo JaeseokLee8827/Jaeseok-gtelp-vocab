@@ -55,28 +55,36 @@ async function runOCR(){
   if(!window.Tesseract){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=resolve;s.onerror=reject;document.head.appendChild(s)})}
   const worker=await Tesseract.createWorker('eng+kor',1,{logger:m=>{if(m.status==='recognizing text')status.textContent='글자 인식 중… '+Math.round((m.progress||0)*100)+'%'}});
   const result=await worker.recognize(f);await worker.terminate();
-  const lines=(result.data.lines||[]).map(x=>(x.text||'').trim()).filter(Boolean);
-  ocrDraft=[];
+  // Tesseract의 단어별 좌표를 이용해 같은 인쇄 행에 있는 영어와 한국어를 연결한다.
+  const words=(result.data.words||[]).filter(w=>w.text&&w.bbox&&Number(w.confidence||0)>=18)
+   .map(w=>({text:w.text.trim(),x:(w.bbox.x0+w.bbox.x1)/2,y:(w.bbox.y0+w.bbox.y1)/2,h:w.bbox.y1-w.bbox.y0,conf:Number(w.confidence||0)}))
+   .filter(w=>w.text);
+  const heights=words.map(w=>w.h).filter(h=>h>0).sort((a,b)=>a-b);
+  const tolerance=Math.max(9,(heights[Math.floor(heights.length/2)]||18)*0.72);
+  const rows=[];
+  for(const w of words.sort((a,b)=>a.y-b.y||a.x-b.x)){
+   let row=rows.find(r=>Math.abs(r.y-w.y)<=tolerance);
+   if(!row){row={y:w.y,items:[]};rows.push(row)}
+   row.items.push(w);row.y=row.items.reduce((n,v)=>n+v.y,0)/row.items.length;
+  }
   const pos=/^(?:v|n|adj|adv|phr|prep|conj|pron|aux|vi|vt|pl|sing|abbr|modal|det|art)\\.?$/i;
-  for(const line of lines){
-   // 한 줄에서 첫 한글 앞까지만 영어 영역으로 보고, 품사 표시는 제거한다.
-   const split=line.search(/[가-힣]/);
-   if(split<0) continue;
-   const left=line.slice(0,split).trim();
-   const ko=line.slice(split).replace(/^[\\s.,:;·~()-]+/,'').trim();
-   if(!ko) continue;
-   const tokens=left.match(/[A-Za-z][A-Za-z'-]*/g)||[];
-   while(tokens.length && pos.test(tokens[tokens.length-1])) tokens.pop();
-   // 품사 약어가 단어 뒤에 붙은 경우에도 단어 부분만 보존한다.
-   const en=tokens.join(' ').trim();
-   if(!en || !/[A-Za-z]/.test(en)) continue;
-   if(pos.test(en)) continue;
+  ocrDraft=[];
+  for(const row of rows){
+   const items=row.items.sort((a,b)=>a.x-b.x);
+   const firstKo=items.findIndex(w=>/[가-힣]/.test(w.text));
+   if(firstKo<1) continue;
+   const enParts=items.slice(0,firstKo).map(w=>w.text.replace(/^[^A-Za-z]+|[^A-Za-z'-]+$/g,'')).filter(t=>t&&!pos.test(t));
+   const ko=items.slice(firstKo).map(w=>w.text).join(' ').replace(/^[\\s.,:;·~()-]+/,'').trim();
+   const en=enParts.join(' ').replace(/\\s+/g,' ').trim();
+   if(!en||!ko||!/[A-Za-z]{2}/.test(en)) continue;
    ocrDraft.push({en,ko});
   }
+  // 좌표 인식 결과가 없으면 잘못된 임의 짝짓기를 하지 않고 사용자에게 재촬영을 안내한다.
+  if(!ocrDraft.length) status.textContent='단어와 뜻의 위치를 구분하지 못했습니다. 사진을 평평하게 펴고 밝은 곳에서 다시 촬영해 주세요.';
   // Fallback: expose recognized lines for correction if automatic pairing could not confidently form rows.
   if(!ocrDraft.length) ocrDraft=lines.map(x=>({en:'',ko:x}));
   renderOCRRows();
-  status.textContent='줄 단위로 영어 단어와 한국어 뜻을 연결했습니다. 품사 표시는 제외했습니다. 인식 결과를 꼭 확인해 주세요.';
+  if(ocrDraft.length) status.textContent='단어의 위치 좌표를 기준으로 영어와 뜻을 연결했습니다. 인식이 불확실한 항목은 직접 수정해 주세요.';
  }catch(e){console.error(e);status.textContent='자동 인식에 실패했습니다. 인터넷 연결을 확인하거나 직접 입력을 이용해 주세요.'}
 }
 function renderOCRRows(){
