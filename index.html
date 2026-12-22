@@ -98,7 +98,7 @@ async function runOCR(){
   ocrDraft=[];
   for(const line of results){
    // 영어 표현 + 품사 약어 + 한국어 뜻 형태만 채택한다.
-   const re=new RegExp('^([A-Za-z][A-Za-z’\\'-]*(?:\\s+[A-Za-z][A-Za-z’\\'-]*){0,3})\\s+'+pos+'\\.?\\s*(.*)$','i');
+   const re=new RegExp("^([A-Za-z][A-Za-z’'-]*(?:\\s+[A-Za-z][A-Za-z’'-]*){0,3})\\s+"+pos+"\\.?\\s*(.*)$","i");
    const m=line.match(re);
    if(!m) continue;
    const en=m[1].replace(/\\s+/g,' ').trim();
