@@ -30,7 +30,31 @@ if(db && Array.isArray(db.basic)){
  if(!Array.isArray(db.special))db.special=[];
  localStorage.setItem(KEY,JSON.stringify(db));
 }
-function save(){localStorage.setItem(KEY,JSON.stringify(db))}let page='home',chapter='basic',listOrder=[],pageNo=0,quizOrder=[],quizIndex=0,revealed=false,photoData='',pending=[];
+function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+async function loadSharedWords(){
+ try{
+  const response=await fetch('./vocab.json?refresh='+Date.now(),{cache:'no-store'});
+  if(!response.ok)return;
+  const shared=await response.json();
+  for(const group of ['basic','special']){
+   if(!Array.isArray(shared[group]))continue;
+   const map=new Map(db[group].map(w=>[String(w.en||'').toLowerCase(),w]));
+   for(const w of shared[group]){
+    if(!w||!w.en||!Array.isArray(w.original))continue;
+    const key=String(w.en).toLowerCase();
+    if(!map.has(key)){db[group].push(w);map.set(key,w)}
+    else{
+     const current=map.get(key);
+     current.original=[...new Set([...(current.original||[]),...w.original])];
+     current.extra=[...new Set([...(current.extra||[]),...(w.extra||[])])];
+     if(!current.ipa&&w.ipa)current.ipa=w.ipa;
+    }
+   }
+  }
+  save();render();
+ }catch(e){console.warn('공유 단어 목록을 불러오지 못했습니다.',e)}
+}
+let page='home',chapter='basic',listOrder=[],pageNo=0,quizOrder=[],quizIndex=0,revealed=false,photoData='',pending=[];
 const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
 function go(p){page=p;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.go===p));if(p==='list')startList();if(p==='quiz')startQuiz();render()}
@@ -109,6 +133,7 @@ function loadEdit(){let i=$('#editSelect').value,box=$('#editFields');if(i==='')
 function saveEdit(i){let en=$('#eEn').value.trim(),ko=$('#eKo').value.trim();if(!en||!ko){alert('영어 단어와 원래 뜻은 비워둘 수 없습니다.');return}db[chapter][i]={en,ipa:$('#eIpa').value.trim(),original:ko.split(',').map(x=>x.trim()).filter(Boolean),extra:$('#eExtra').value.split(',').map(x=>x.trim()).filter(Boolean)};save();alert('수정 내용을 저장했습니다.');render()}
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 render();
+loadSharedWords();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('오프라인 설치 준비 실패:', err));
