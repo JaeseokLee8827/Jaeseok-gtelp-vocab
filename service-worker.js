@@ -1,5 +1,5 @@
-const CACHE_NAME = 'jaeseok-gtelp-pwa-v9';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg'];
+const CACHE_NAME = 'jaeseok-gtelp-pwa-v10';
+const CORE = ['./', './index.html', './vocab.json', './manifest.webmanifest', './icons/icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE)));
   self.skipWaiting();
